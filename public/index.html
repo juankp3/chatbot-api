@@ -227,6 +227,48 @@
     #send-btn:hover { background: #0d8f6f; }
     #send-btn:disabled { opacity: .4; cursor: default; }
     #send-btn svg { color: #fff; }
+
+    /* ── Sources ─────────────────────────────── */
+    .sources {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #2a2a2a;
+    }
+    .sources-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #888;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sources-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .source-item {
+      display: flex;
+      gap: 6px;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .source-num {
+      color: #666;
+      flex-shrink: 0;
+      min-width: 18px;
+    }
+    .source-link {
+      color: #6ea8fe;
+      text-decoration: none;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .source-link:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
@@ -299,7 +341,7 @@
     input.focus();
   }
 
-  function appendMessage(role, text) {
+  function appendMessage(role, text, sources) {
     emptyState.remove();
 
     const row = document.createElement('div');
@@ -314,7 +356,33 @@
 
     const bubble = document.createElement('div');
     bubble.className = 'bubble';
-    bubble.textContent = text;
+
+    const content = document.createElement('div');
+    content.textContent = text;
+    bubble.appendChild(content);
+
+    if (sources?.length) {
+      const sourcesEl = document.createElement('div');
+      sourcesEl.className = 'sources';
+      sourcesEl.innerHTML = `
+        <div class="sources-label">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+          </svg>
+          Fuentes
+        </div>
+        <div class="sources-list">
+          ${sources.map((s, i) => `
+            <div class="source-item">
+              <span class="source-num">${i + 1}.</span>
+              <a class="source-link" href="${s.url}" target="_blank" rel="noopener">${s.title || s.url}</a>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      bubble.appendChild(sourcesEl);
+    }
 
     inner.appendChild(avatar);
     inner.appendChild(bubble);
@@ -379,7 +447,7 @@
       }
 
       conversationId = data.conversationId;
-      appendMessage('assistant', data.message.content);
+      appendMessage('assistant', data.message.content, data.message.sources);
       loadConversations();
     } catch (err) {
       removeTyping();
@@ -417,7 +485,7 @@
         messagesEl.appendChild(emptyState);
         return;
       }
-      msgs.forEach(m => appendMessage(m.role, m.content));
+      msgs.forEach(m => appendMessage(m.role, m.content, m.sources));
     } catch {}
   }
 

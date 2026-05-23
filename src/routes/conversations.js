@@ -16,7 +16,7 @@ router.get('/', async (_req, res) => {
 router.get('/:id/messages', async (req, res) => {
   const { data, error } = await supabase
     .from('messages')
-    .select('id, role, content, created_at')
+    .select('id, role, content, sources, created_at')
     .eq('conversation_id', req.params.id)
     .order('created_at', { ascending: true });
 

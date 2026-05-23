@@ -228,11 +228,37 @@
     #send-btn:disabled { opacity: .4; cursor: default; }
     #send-btn svg { color: #fff; }
 
+    /* ── Source badge (web / model) ──────────── */
+    .source-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      margin-bottom: 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: .02em;
+      border: 1px solid;
+    }
+    .source-badge svg { flex-shrink: 0; }
+    .source-badge.web {
+      background: #1e2a3a;
+      border-color: #2d4060;
+      color: #8ab4f8;
+    }
+    .source-badge.model {
+      background: #1c1c1c;
+      border-color: #2e2e2e;
+      color: #888;
+    }
+
     /* ── Sources ─────────────────────────────── */
     .sources {
       margin-top: 14px;
       padding-top: 12px;
       border-top: 1px solid #2a2a2a;
+      white-space: normal;
     }
     .sources-label {
       font-size: 11px;
@@ -341,7 +367,9 @@
     input.focus();
   }
 
-  function appendMessage(role, text, sources) {
+  const DEFAULT_MODEL = 'gpt-4o-mini';
+
+  function appendMessage(role, text, sources, model) {
     emptyState.remove();
 
     const row = document.createElement('div');
@@ -357,6 +385,30 @@
     const bubble = document.createElement('div');
     bubble.className = 'bubble';
 
+    if (role === 'assistant') {
+      const badge = document.createElement('div');
+      if (sources?.length) {
+        badge.className = 'source-badge web';
+        badge.innerHTML = `
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>
+          </svg>
+          Buscado en internet · Tavily
+        `;
+      } else {
+        badge.className = 'source-badge model';
+        badge.innerHTML = `
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="4" y="4" width="16" height="16" rx="3"/>
+            <path d="M9 9h6v6H9z"/>
+          </svg>
+          ${model || DEFAULT_MODEL}
+        `;
+      }
+      bubble.appendChild(badge);
+    }
+
     const content = document.createElement('div');
     content.textContent = text;
     bubble.appendChild(content);
@@ -364,23 +416,35 @@
     if (sources?.length) {
       const sourcesEl = document.createElement('div');
       sourcesEl.className = 'sources';
-      sourcesEl.innerHTML = `
-        <div class="sources-label">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
-            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
-          </svg>
-          Fuentes
-        </div>
-        <div class="sources-list">
-          ${sources.map((s, i) => `
-            <div class="source-item">
-              <span class="source-num">${i + 1}.</span>
-              <a class="source-link" href="${s.url}" target="_blank" rel="noopener">${s.title || s.url}</a>
-            </div>
-          `).join('')}
-        </div>
+      const label = document.createElement('div');
+      label.className = 'sources-label';
+      label.innerHTML = `
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
+        Fuentes
       `;
+      const list = document.createElement('div');
+      list.className = 'sources-list';
+      sources.forEach((s, i) => {
+        const item = document.createElement('div');
+        item.className = 'source-item';
+        const num = document.createElement('span');
+        num.className = 'source-num';
+        num.textContent = `${i + 1}.`;
+        const link = document.createElement('a');
+        link.className = 'source-link';
+        link.href = s.url;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent = s.title || s.url;
+        item.appendChild(num);
+        item.appendChild(link);
+        list.appendChild(item);
+      });
+      sourcesEl.appendChild(label);
+      sourcesEl.appendChild(list);
       bubble.appendChild(sourcesEl);
     }
 
@@ -447,7 +511,7 @@
       }
 
       conversationId = data.conversationId;
-      appendMessage('assistant', data.message.content, data.message.sources);
+      appendMessage('assistant', data.message.content, data.message.sources, data.message.model);
       loadConversations();
     } catch (err) {
       removeTyping();
@@ -485,7 +549,7 @@
         messagesEl.appendChild(emptyState);
         return;
       }
-      msgs.forEach(m => appendMessage(m.role, m.content, m.sources));
+      msgs.forEach(m => appendMessage(m.role, m.content, m.sources, m.model));
     } catch {}
   }
 

@@ -16,6 +16,7 @@ function buildSystemPrompt() {
 }
 
 const MAX_TOOL_ITERATIONS = 3;
+const MODEL = 'gpt-4o-mini';
 
 const tools = [
   {
@@ -73,7 +74,7 @@ export async function sendMessage(userContent, conversationId = null) {
 
   for (let i = 0; i < MAX_TOOL_ITERATIONS; i++) {
     const completion = await openai.chat.completions.create({
-      model: 'gpt-4o-mini',
+      model: MODEL,
       messages,
       tools,
     });
@@ -112,5 +113,8 @@ export async function sendMessage(userContent, conversationId = null) {
     });
   if (saveError) throw saveError;
 
-  return { conversationId, message: { role: 'assistant', content: assistantContent, sources } };
+  return {
+    conversationId,
+    message: { role: 'assistant', content: assistantContent, sources, model: MODEL },
+  };
 }
